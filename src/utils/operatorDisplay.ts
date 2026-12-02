@@ -56,7 +56,7 @@ function isoFlag(cc: string): string {
 }
 
 // Marques d'agrégateur : ne doivent JAMAIS apparaître côté utilisateur.
-const AGGREGATOR_BRANDS = /fincra|klasha|afribapay|paydunya|kkiapay|kkia|payci|pdy|fedapay|cybersource/i;
+const AGGREGATOR_BRANDS = /fincra|klasha|afribapay|paydunya|kkiapay|kkia|payci|pdy|fedapay|cybersource|swychr/i;
 
 /**
  * Repli quand aucun corridor ne correspond : libellé de rail générique déduit du

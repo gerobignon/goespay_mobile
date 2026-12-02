@@ -205,7 +205,7 @@ export interface TransferQuoteRequest {
   // afribapay : devis informatif (RDC CDF, Guinée GNF…), montre le montant reçu
   // au taux du jour retenu par le backend ; l'exécution refait le même calcul
   // sans rejouer de quote_id.
-  aggregator: 'fincra' | 'klasha' | 'afribapay';
+  aggregator: 'fincra' | 'klasha' | 'afribapay' | 'swychr';
   rail: 'mobile_money' | 'bank_transfer' | 'SWIFT' | 'SEPA' | 'cny';
   currency: string;
   amount_xof?: number;   // saisie en XOF (rails classiques)

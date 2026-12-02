@@ -77,6 +77,10 @@ const ORANGE_OTP_USSD: Record<string, string> = {
   'orange-money-senegal': '#144#391#',
   'orange-sn-afp':        '#144#391#',
   'orange-gn':            '*144*4*2*1#',
+  // Swychr (om_otp de la Direct API, Orange CI/BF/SN).
+  'swychr-mm-ci-orange':  '#144*82#',
+  'swychr-mm-bf-orange':  '*144*4*6*montant#',
+  'swychr-mm-sn-orange':  '#144#391#',
 };
 
 // Frais d'encaissement Klasha (feeBearer = client), hardcodés, MIROIR du backend
@@ -508,6 +512,8 @@ export function DepositModal({ visible, onClose, prefill, addonEnabled = false, 
   const needsOtp = [
     'orange-money-burkina', 'orange-money-ci', 'orange-money-senegal',
     'orange-gn', 'orange-ci-afp', 'orange-bf-afp', 'orange-sn-afp',
+    // Swychr : `om_otp` exigé pour Orange CI/SN/BF (doc Direct API).
+    'swychr-mm-ci-orange', 'swychr-mm-bf-orange', 'swychr-mm-sn-orange',
   ].includes(operator);
   const selectedOp = OPERATORS_SRC.find((op) => op.id === operator);
   // Dépôts Fincra et Klasha (tuiles fincra:true, Klasha compris) : Niveau 2
@@ -709,10 +715,14 @@ export function DepositModal({ visible, onClose, prefill, addonEnabled = false, 
   const afpFeeRate = AFRIBAPAY_PAYIN_FEE[operator] ?? 0;
   // OTP lié au montant : total débité lu sur le serveur (barème de l'agrégateur).
   const amountBound = isAmountBoundOtp(operator) && numInputLive > 0;
+  // Swychr : frais à la charge du client, total (frais compris) lu sur le même
+  // endpoint serveur, jamais d'un taux codé ici.
+  const isSwychrOp = !!(selectedOp as any)?.swychr;
+  const serverTotalWanted = (amountBound || isSwychrOp) && numInputLive > 0;
   const [otpTotal, setOtpTotal] = useState<{ key: string; total: number } | null>(null);
   const otpTotalKey = `${operator}:${numInputLive}`;
   useEffect(() => {
-    if (!amountBound) return;
+    if (!serverTotalWanted) return;
     let cancelled = false;
     const timer = setTimeout(() => {
       walletService.getOtpAmount(operator, numInputLive)
@@ -720,11 +730,11 @@ export function DepositModal({ visible, onClose, prefill, addonEnabled = false, 
         .catch(() => { if (!cancelled) setOtpTotal(null); });
     }, 400);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [amountBound, otpTotalKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  const otpTotalLive = amountBound && otpTotal?.key === otpTotalKey ? otpTotal.total : null;
+  }, [serverTotalWanted, otpTotalKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const otpTotalLive = serverTotalWanted && otpTotal?.key === otpTotalKey ? otpTotal.total : null;
   const otpTotalBlocking = amountBound && otpTotalLive === null;
   const afpGrossLive = numInputLive <= 0 ? null
-    : amountBound ? (otpTotalLive !== null && otpTotalLive !== numInputLive ? otpTotalLive : null)
+    : serverTotalWanted ? (otpTotalLive !== null && otpTotalLive !== numInputLive ? otpTotalLive : null)
     : afpFeeRate > 0 ? Math.ceil(numInputLive / (1 - afpFeeRate))
     : null;
   const afpFeeLive = afpGrossLive !== null ? afpGrossLive - numInputLive : null;
@@ -1500,8 +1510,8 @@ export function DepositModal({ visible, onClose, prefill, addonEnabled = false, 
                   </>
                 )}
 
-                {/* Frais AfribaPay (client) : même annonce que Klasha, frais + total
-                    débité sur le téléphone ; le net saisi reste crédité tel quel. */}
+                {/* Frais AfribaPay et Swychr (client) : même annonce que Klasha, frais
+                    + total débité sur le téléphone ; le net saisi reste crédité tel quel. */}
                 {afpGrossLive !== null && (
                   <>
                     <FincraConversionHint

@@ -93,6 +93,9 @@ export interface CatalogOperator {
   payin: boolean;
   afribapay?: boolean;
   kkiapay?: boolean;
+  // Swychr : comme AfribaPay, montant converti par le backend en devise locale
+  // (GHS, KES…) ; l'envoi hors zone CFA affiche un devis informatif.
+  swychr?: boolean;
   // Réseau du corridor (mtn, moov, card, wave…) : sert à savoir si un moyen
   // encaisse par numéro de téléphone ou non, quelle que soit la forme du code.
   network?: string;
@@ -280,7 +283,7 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
                          : isKlashaAgg ? klashaRailFor(r.code) : undefined;
         // Le label réseau est suffixé de l'agrégateur côté admin (distinction
         // corridor) : le client ne doit jamais voir ces marques. On les retire.
-        const stripAgg = (s: string) => s.replace(/\s*\((?:fincra|klasha|afribapay|paydunya|kkiapay|payci)\)\s*$/i, '');
+        const stripAgg = (s: string) => s.replace(/\s*\((?:fincra|klasha|afribapay|paydunya|kkiapay|payci|swychr)\)\s*$/i, '');
         const baseName = stripAgg(net?.label ?? r.network);
         // Libellé propre au corridor, saisi dans Marchés. Plusieurs moyens d'un
         // même réseau peuvent coexister sur un pays (les cartes, notamment) : sans
@@ -316,6 +319,7 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
           supportsPayout: (r as any).supports_payout !== false,
           afribapay: r.aggregator === 'afribapay' || undefined,
           kkiapay: r.aggregator === 'kkiapay' || undefined,
+          swychr: r.aggregator === 'swychr' || undefined,
           network: r.network,
           // Carte, wallets et Orange chez KkiaPay : le paiement se fait sur la
           // page hébergée (widget), qui recueille elle-même ce qu'il lui faut.

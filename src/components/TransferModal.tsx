@@ -372,7 +372,9 @@ export function TransferModal({ visible, onClose, addonEnabled = false, onAddonP
   // montant déjà en devise locale). On demande un devis informatif au serveur
   // pour montrer le montant reçu, comme pour le Nigeria, sans toucher aux frais
   // ni au total.
-  const isAfpOp = !!(selectedOp as any)?.afribapay;
+  // Swychr suit la même règle (montant converti par le backend, devis informatif).
+  const afpAggregator: 'afribapay' | 'swychr' = (selectedOp as any)?.swychr ? 'swychr' : 'afribapay';
+  const isAfpOp = !!(selectedOp as any)?.afribapay || !!(selectedOp as any)?.swychr;
   const afpCurrency = isAfpOp ? (((selectedOp as any)?.currency as string) || '').toUpperCase() : '';
   const afpForeign = !!afpCurrency && afpCurrency !== 'XOF' && afpCurrency !== 'XAF';
   // Chine : Klasha exige tout le senderAddress (date de naissance + province/état)
@@ -469,7 +471,7 @@ export function TransferModal({ visible, onClose, addonEnabled = false, onAddonP
   const afpQuoteState = useTransferQuote(
     afpQuotable
       ? {
-          aggregator: 'afribapay',
+          aggregator: afpAggregator,
           rail: 'mobile_money',
           currency: afpCurrency,
           amount_xof: numAmountInput,
